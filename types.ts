@@ -98,6 +98,8 @@ export interface PortfolioData {
   yearsExperience: string;
   yearsExperienceLabel?: string;
   heroHeadline: string;
+  heroSubtext?: string;
+  heroFontSize?: number;
   availabilityStatus: string;
   skills: Skill[];
   experience: Experience[];

@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import ChatWidget from './components/ChatWidget';
@@ -12,6 +12,30 @@ import CertificationImage from './components/CertificationImage';
 import InboxModal from './components/InboxModal';
 import { PORTFOLIO_DATA } from './constants';
 import { ContactSubmission, Project, PortfolioData, Certification, SectionVisibility } from './types';
+
+// ─── Toast notification system ───────────────────────────────────────────────
+type ToastType = 'success' | 'error' | 'info';
+interface Toast { id: string; message: string; type: ToastType; }
+
+const ToastContainer: React.FC<{ toasts: Toast[]; onDismiss: (id: string) => void }> = ({ toasts, onDismiss }) => (
+  <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[999] flex flex-col gap-3 items-center pointer-events-none">
+    {toasts.map(t => (
+      <div
+        key={t.id}
+        onClick={() => onDismiss(t.id)}
+        className={`pointer-events-auto flex items-center gap-3 px-6 py-4 rounded-2xl shadow-2xl border text-sm font-bold tracking-wide cursor-pointer transition-all animate-in slide-in-from-bottom-4 duration-300
+          ${t.type === 'success' ? 'bg-emerald-900/90 border-emerald-500/40 text-emerald-300' :
+            t.type === 'error'   ? 'bg-red-900/90 border-red-500/40 text-red-300' :
+                                   'bg-gray-900/90 border-white/10 text-gray-300'}`}
+      >
+        {t.type === 'success' && <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7"/></svg>}
+        {t.type === 'error'   && <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12"/></svg>}
+        {t.type === 'info'    && <svg className="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M13 16h-1v-4h-1m1-4h.01"/></svg>}
+        <span>{t.message}</span>
+      </div>
+    ))}
+  </div>
+);
 
 const LOCAL_PORTFOLIO_KEY = 'pp_data_analyst_portfolio_v1';
 const LOCAL_PORTFOLIO_VERSION = 'v3'; // bump this to bust stale localStorage
@@ -320,6 +344,17 @@ const App: React.FC = () => {
   const [inboxLoading, setInboxLoading] = useState(false);
   const [inboxError, setInboxError] = useState('');
   const [actingMessageId, setActingMessageId] = useState<string | null>(null);
+
+  // ── Toast ──────────────────────────────────────────────────────────────────
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const showToast = useCallback((message: string, type: ToastType = 'info') => {
+    const id = `${Date.now()}-${Math.random()}`;
+    setToasts(prev => [...prev, { id, message, type }]);
+    setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 4000);
+  }, []);
+  const dismissToast = useCallback((id: string) => {
+    setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
   const contactLinks = data.contactCategories !== undefined
     ? data.contactCategories
     : [
@@ -551,6 +586,7 @@ const App: React.FC = () => {
   const handleDeleteProject = (projectToDelete: Project) => {
     if (window.confirm("Are you sure you want to delete this project?")) {
       persistData({ ...data, projects: data.projects.filter(p => p.id !== projectToDelete.id) });
+      showToast('Project deleted.', 'info');
     }
   };
 
@@ -583,7 +619,7 @@ const App: React.FC = () => {
     const message = formData.get('message') as string;
 
     if (!name || !email || !message) {
-      alert("Please fill in all fields.");
+      showToast('Please fill in all fields.', 'error');
       return;
     }
 
@@ -617,11 +653,11 @@ const App: React.FC = () => {
         refreshMessageBuckets(updatedMessages);
       }
 
-      alert(savedInMongo ? "Message saved successfully!" : "Message saved locally. MongoDB is unavailable right now.");
+      showToast(savedInMongo ? 'Message sent successfully!' : 'Saved locally — backend unavailable.', savedInMongo ? 'success' : 'info');
       form.reset();
     } catch (error) {
       console.error("Contact storage error:", error);
-      alert("Failed to save message on this device.");
+      showToast('Failed to save your message. Please try again.', 'error');
     }
   };
 
@@ -828,34 +864,29 @@ const App: React.FC = () => {
               return (
                 <div key={cert.id} className="group glass rounded-[2.5rem] bento-card border-white/10 hover:border-blue-500/30 transition-all duration-500 flex flex-col overflow-hidden cursor-pointer" onClick={() => setPreviewCert(cert)}>
                   {/* Banner image */}
-                  <div className="relative w-full overflow-hidden bg-white/5" style={{ paddingBottom: '56.25%' }}>
+                  <div className="relative w-full overflow-hidden bg-[#0a0f1e]" style={{ paddingBottom: '56.25%' }}>
                     <CertificationImage cert={cert} mediaClassName="transition-transform duration-700 group-hover:scale-105" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent"></div>
+                    {/* Gradient overlay — sits above image, below hover arrow */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-black/5 to-transparent pointer-events-none" style={{ zIndex: 1 }}></div>
                     {/* Hover arrow */}
-                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 bg-blue-600/10 backdrop-blur-[2px]">
+                    <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 bg-blue-600/10 backdrop-blur-[2px]" style={{ zIndex: 2 }}>
                       <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center text-black shadow-2xl transform scale-75 group-hover:scale-100 transition-transform duration-500">
                         <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                         </svg>
                       </div>
                     </div>
-                    {/* Issuer pill */}
-                    <div className="absolute top-4 left-4">
-                      <span className="text-[8px] font-black uppercase tracking-widest px-3 py-1.5 bg-black/60 backdrop-blur-sm rounded-full text-blue-400 border border-white/10">
-                        {cert.issuer}
-                      </span>
-                    </div>
-                    {/* Year badge */}
-                    <div className="absolute bottom-4 right-4">
-                      <span className="text-[9px] font-mono text-white/50">{cert.date}</span>
-                    </div>
                   </div>
 
-                  {/* Content */}
-                  <div className="p-7 flex flex-col gap-4 flex-1">
-                    <h3 className="text-white font-heading font-bold text-base leading-snug group-hover:text-blue-400 transition-colors">
-                      {cert.title}
-                    </h3>
+                  {/* Content — title + issuer + date + link */}
+                  <div className="p-6 flex flex-col gap-3 flex-1">
+                    <div>
+                      <p className="text-[8px] font-black uppercase tracking-[0.4em] text-blue-400 mb-1">{cert.issuer}</p>
+                      <h3 className="text-white font-heading font-bold text-base leading-snug group-hover:text-blue-400 transition-colors">
+                        {cert.title}
+                      </h3>
+                      <p className="text-white/30 text-[9px] font-mono mt-1">{cert.date}</p>
+                    </div>
                     {hasLink && (
                       <a
                         href={cert.credentialUrl}
@@ -961,6 +992,7 @@ const App: React.FC = () => {
       {showProfileEdit && <EditProfileModal data={data} onClose={() => setShowProfileEdit(false)} onSave={persistData} onEditProject={setEditingProject} onAddNewProject={() => setIsAddingProject(true)} />}
       {previewProject && <ProjectPreviewModal project={previewProject} onClose={() => setPreviewProject(null)} />}
       {previewCert && <CertPreviewModal cert={previewCert} onClose={() => setPreviewCert(null)} />}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 };

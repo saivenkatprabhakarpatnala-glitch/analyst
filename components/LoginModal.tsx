@@ -283,7 +283,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ onClose, onLogin, recoveryEmail
               </div>
               <div className="flex justify-between gap-2 mb-10">
                 {otp.map((digit, i) => (
-                  <input key={i} ref={el => otpRefs.current[i] = el} type="text" maxLength={1} value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} onKeyDown={(e) => handleOtpKeyDown(i, e)} className="w-full aspect-square bg-white/[0.03] border border-white/10 rounded-xl text-center text-xl font-bold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all" />
+                  <input key={i} ref={el => { otpRefs.current[i] = el; }} type="text" maxLength={1} value={digit} onChange={(e) => handleOtpChange(i, e.target.value)} onKeyDown={(e) => handleOtpKeyDown(i, e)} className="w-full aspect-square bg-white/[0.03] border border-white/10 rounded-xl text-center text-xl font-bold text-white focus:outline-none focus:ring-1 focus:ring-emerald-500 transition-all" />
                 ))}
               </div>
               {error && <p className="text-red-400 text-[10px] font-bold uppercase tracking-widest text-center mb-6">{errorMsg}</p>}

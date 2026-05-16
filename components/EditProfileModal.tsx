@@ -235,7 +235,77 @@ const EditProfileModal: React.FC<EditProfileModalProps> = ({ data, onClose, onSa
                 </div>
               </div>
 
-              <div className="grid md:grid-cols-2 gap-6">
+              {/* Hero Section Text */}
+              <div className="p-5 bg-blue-500/10 border border-blue-500/20 rounded-2xl space-y-5">
+                <div>
+                  <h3 className="text-blue-400 font-bold text-xs uppercase tracking-widest mb-1">Hero Section Text</h3>
+                  <p className="text-gray-500 text-[11px] leading-relaxed">
+                    The big headline on the landing page. Use a new line or <code className="text-white bg-black/40 px-1 rounded">/</code> to split into multiple lines (max 3). The middle line gets the blue gradient.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Hero Headline</label>
+                  <textarea
+                    rows={3}
+                    value={formData.heroHeadline}
+                    onChange={(e) => setFormData({ ...formData, heroHeadline: e.target.value })}
+                    placeholder={"Turning Data\nInto Decisions\nWith Clarity"}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 transition-all text-sm leading-relaxed resize-none font-heading"
+                  />
+                  <p className="text-[10px] text-gray-600 ml-1">Each line = one row of the headline. Line 2 gets the gradient colour.</p>
+                </div>
+
+                {/* Font size control */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Headline Font Size</label>
+                    <div className="flex items-center gap-2">
+                      <span className="text-blue-400 font-mono text-xs font-bold">
+                        {formData.heroFontSize != null ? `${formData.heroFontSize}vw` : 'Auto'}
+                      </span>
+                      {formData.heroFontSize != null && (
+                        <button
+                          type="button"
+                          onClick={() => setFormData({ ...formData, heroFontSize: undefined })}
+                          className="text-[9px] font-bold uppercase tracking-widest text-gray-500 hover:text-red-400 transition-colors px-2 py-1 bg-white/5 rounded-lg"
+                        >
+                          Reset Auto
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <input
+                    type="range"
+                    min={3}
+                    max={12}
+                    step={0.5}
+                    value={formData.heroFontSize ?? 7}
+                    onChange={(e) => setFormData({ ...formData, heroFontSize: parseFloat(e.target.value) })}
+                    className="w-full accent-blue-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[9px] text-gray-600 font-mono px-1">
+                    <span>3vw — Small</span>
+                    <span>7vw — Default</span>
+                    <span>12vw — Large</span>
+                  </div>
+                  <p className="text-[10px] text-gray-600 ml-1">
+                    Drag to set size manually. "Reset Auto" lets the size adjust automatically based on text length.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Hero Subtext (optional)</label>
+                  <textarea
+                    rows={3}
+                    value={formData.heroSubtext || ''}
+                    onChange={(e) => setFormData({ ...formData, heroSubtext: e.target.value })}
+                    placeholder="Leave blank to use the auto-generated name + title text"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 transition-all text-sm leading-relaxed resize-none"
+                  />
+                  <p className="text-[10px] text-gray-600 ml-1">The smaller paragraph below the headline. Leave blank to auto-generate from your name and title.</p>
+                </div>
+              </div>              <div className="grid md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <label className="text-xs font-bold text-gray-500 uppercase tracking-widest ml-1">Analytics Years Number</label>
                   <input
